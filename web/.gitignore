@@ -1,0 +1,16 @@
+# 只提交代码、界面、skills、组件、策略和依赖清单。
+# 主索引(*.db*)、主密钥(*.key)、cache 中转、日志、体检报告、.bin 密文库一律不进 git。
+__pycache__/
+*.py[co]
+*.db
+*.db-*
+*.key
+*.log
+*.bin
+config.json
+# 组件和策略的 meta.json 是代码的一部分，要提交
+!**/meta.json
+!strategies/_order.json
+cache/
+vault/
+tls/

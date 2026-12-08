@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 明文 http 放行: 这是个只连自家局域网服务器的壳子, 服务器地址用户第一次打开时自己填。
+     注意: Android 的 network-security-config 里写 192.168.0.0 这类网段是不生效的
+     (它只认完整域名), 所以这里直接在 base-config 放行明文, 公网地址的安全仍由
+     MainActivity 里 onReceivedSslError 把关(只认局域网 + 用户当面确认过的自签证书)。 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

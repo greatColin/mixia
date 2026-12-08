@@ -1,0 +1,17 @@
+# 依赖和生成物不进 git
+node_modules/
+app/uniapp/dist/
+app/uniapp/target/
+app/tv/build/
+app/tv/.gradle/
+app/tv/local.properties
+__pycache__/
+*.py[co]
+*.db
+*.db-*
+*.key
+*.log
+*.bin
+.DS_Store
+# 过时的对齐说明，不提交
+对齐说明-简单版.md

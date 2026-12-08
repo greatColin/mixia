@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 全屏深色主题: 没有标题栏, 和片库一个底色 -->
+    <style name="Theme.MixiaTv" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#07090f</item>
+        <item name="android:statusBarColor">#07090f</item>
+        <item name="android:navigationBarColor">#07090f</item>
+    </style>
+</resources>

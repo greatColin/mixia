@@ -1,0 +1,25 @@
+{
+  "name": "mixia-app",
+  "version": "1.0.0",
+  "description": "密匣手机/电视端：uni-app，一套代码，手机是触屏版，电视是遥控器版。后端就是 web/ 的片库服务。",
+  "scripts": {
+    "dev:app": "uni -p app",
+    "dev:app-android": "uni -p app-android",
+    "dev:h5": "uni -p h5",
+    "build:app": "uni build -p app",
+    "build:app-android": "uni build -p app-android",
+    "build:h5": "uni build -p h5"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-5030920261208002",
+    "@dcloudio/uni-app-plus": "3.0.0-5030920261208002",
+    "@dcloudio/uni-components": "3.0.0-5030920261208002",
+    "@dcloudio/uni-h5": "3.0.0-5030920261208002",
+    "@dcloudio/uni-mp-compiler": "3.0.0-5030920261208002",
+    "vue": "3.4.21"
+  },
+  "devDependencies": {
+    "@dcloudio/vite-plugin-uni": "3.0.0-5030920261208001",
+    "vite": "5.2.8"
+  }
+}

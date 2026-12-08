@@ -1,0 +1,18 @@
+{
+  "name": "facts",
+  "label": "基本信息",
+  "description": "时长、年份、类型等",
+  "supports": [
+    "resource",
+    "series"
+  ],
+  "params": [
+    {
+      "name": "data",
+      "type": "list",
+      "required": false,
+      "default": "",
+      "description": "时长、年份、类型等"
+    }
+  ]
+}

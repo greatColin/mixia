@@ -1,0 +1,18 @@
+{
+  "name": "synopsis",
+  "label": "简介",
+  "description": "一段简介文字",
+  "supports": [
+    "resource",
+    "series"
+  ],
+  "params": [
+    {
+      "name": "text",
+      "type": "string",
+      "required": false,
+      "default": "",
+      "description": "一段简介文字"
+    }
+  ]
+}

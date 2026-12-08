@@ -1,0 +1,8 @@
+{
+  "name": "image",
+  "label": "图片",
+  "ext": ["jpg", "jpeg", "png", "webp", "gif", "bmp"],
+  "icon": "🖼",
+  "open": "overlay",
+  "note": "整份加密进 vault\\c\\, 不抽帧不拼帧(它自己就是图); 列表上与视频卡等高、宽度自适应(瀑布流); 点开是遮罩大图"
+}

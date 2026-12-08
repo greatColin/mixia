@@ -1,0 +1,18 @@
+{
+  "name": "cast",
+  "label": "演员",
+  "description": "演员/人物列表",
+  "supports": [
+    "resource",
+    "series"
+  ],
+  "params": [
+    {
+      "name": "people",
+      "type": "list",
+      "required": false,
+      "default": "",
+      "description": "演员/人物列表"
+    }
+  ]
+}

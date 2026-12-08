@@ -1,0 +1,3 @@
+{
+  "order": ["video", "image", "audio", "doc", "file"]
+}

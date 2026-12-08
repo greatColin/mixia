@@ -1,0 +1,5 @@
+# 跑这套代码要的第三方库(其余都是 python 标准库: sqlite3 / hashlib / http.server / uuid / ...)
+# 装:  python -m pip install -r requirements.txt
+#
+# ChaCha20Poly1305 与 HKDF 从 cryptography 3.8 起都在; 本机实测跑的是 50.0.2
+cryptography>=38
