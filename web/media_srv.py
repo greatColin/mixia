@@ -577,6 +577,11 @@ def api_data(q):
               COALESCE(r.kind,''),COALESCE(r.container,'')
               {BASE} WHERE {W} ORDER BY {order} LIMIT ? OFFSET ?""",A+[GRID_PAGE,(page-1)*GRID_PAGE]).fetchall()
         ids=[r[0] for r in rows]; tagmap={}
+        sidmap={}                                    # 这一屏里谁在剧集/合集里: 卡片直接链到合集页
+        if ids:
+            marks0=",".join("?"*len(ids))
+            for rid0,sid0 in cur.execute("SELECT resource_id,series_id FROM series_item WHERE resource_id IN ("+marks0+")",ids):
+                sidmap.setdefault(int(rid0),int(sid0))
         if ids:
             marks=",".join("?"*len(ids))
             for rid,tname,code,dname,conf,rf in cur.execute(
@@ -603,6 +608,9 @@ def api_data(q):
         Wc,Ac=build_where(q,"q",drop_cat=True)
         cats=cur.execute(f"SELECT COALESCE(c.name,'未归类'),COUNT(*) {BASE} WHERE {Wc} GROUP BY c.id "
                          f"ORDER BY COALESCE(c.sort,999),c.name",Ac).fetchall()
+        cats_all=cur.execute("SELECT COALESCE(c.name,'未归类'),COUNT(r.id) FROM category c "
+                             "LEFT JOIN resource r ON r.category_id=c.id GROUP BY c.id "
+                             "ORDER BY COALESCE(c.sort,999),c.name").fetchall()   # 页签条用: 全库每颗分类各多少, 不跟筛选走
         Wa,Aa=build_where(q,"q",drop_age=True)
         ages=cur.execute(f"""SELECT t.name,COUNT(DISTINCT rt.resource_id) FROM tag t JOIN tag_dim d ON d.id=t.dim_id
               JOIN resource_tag rt ON rt.tag_id=t.id WHERE d.code='age'
@@ -638,6 +646,8 @@ def api_data(q):
             "tags":[[x[0],x[1],x[2],x[4]] for x in lst]}
         try: it["card_html"] = ST.card(it)            # 卡片那一段交给这一套(card.html); 它坏了 -> 通用卡, 主体不跟着坏
         except Exception as e: it["card_html"] = ""
+        sid = sidmap.get(int(rid))
+        if sid: it["href"] = "/s/%d" % sid           # 在剧集/合集里: 卡片进合集页(统一信息+分集列表), 单集从那儿再点
         items.append(it)
     # 电影合集和普通电影一起看(第一页): 合集卡片标“合集 · N 部”, 点进去是 /s/<sid> 海报墙
     # 搜东西时只留名字里对得上搜索词的合集, 不然搜“张三”也会把所有合集都带出来。
@@ -664,6 +674,7 @@ def api_data(q):
         except Exception:
             pass
     return {"meta":{"total":int(total),"bytes":int(nb or 0),"grand_total":int(gtotal),"grand_bytes":int(gnb or 0),
+                    "cats_all":[[c[0],c[0],int(c[1])] for c in cats_all],
                     "cats":[[c[0],c[0],int(c[1])] for c in cats],"ages":[[x[0],int(x[1])] for x in ages],
                     "hot":[[h[0],h[1],int(h[4])] for h in hot],"dims":[[d[0],d[1],int(d[2])] for d in dims],
                     "tag_total":int(tag_total),
@@ -717,6 +728,21 @@ a{color:var(--ac);text-decoration:none} a:hover{color:#ffd08a}
 .topbar .brand b{color:var(--ac)}
 .topbar .sp{margin-left:auto}
 .topbar a{color:var(--tx2);font-size:13px;letter-spacing:.1em} .topbar a:hover{color:var(--ac)}
+.topbar .ticon{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;color:var(--tx2)}
+.topbar .ticon:hover{color:var(--ac)}
+/* 移动端/桌面端两套摆法(2026-12-09): 窄屏图标行, 宽屏文字菜单 */
+.topbar .d-links{display:none;align-items:center;gap:16px}
+.topbar .d-links a{color:var(--tx2);font-size:13px;letter-spacing:.08em}
+.topbar .d-links a:hover{color:var(--ac)}
+@media (min-width:900px){
+  .topbar .d-links{display:flex}
+  .topbar .ticon{display:none}
+  .wrap{padding-bottom:80px}
+  .card{padding:clamp(20px,3vw,34px)}
+}
+@media (max-width:899px){
+  .topbar .ticon{display:flex}
+}
 h1{font-family:var(--serif);font-size:clamp(24px,3.4vw,38px);font-weight:700;letter-spacing:.06em;line-height:1.25}
 h1::after{content:"";display:block;width:58px;height:3px;margin-top:16px;border-radius:3px;
   background:linear-gradient(90deg,var(--ac),var(--ac2));box-shadow:0 0 18px rgba(240,179,92,.5)}
@@ -724,6 +750,7 @@ h2{font-family:var(--serif);font-size:17px;letter-spacing:.12em;margin:26px 0 12
 .card{background:linear-gradient(180deg,rgba(22,29,41,.7),rgba(14,19,28,.7));border:1px solid var(--line);
   border-radius:16px;padding:clamp(16px,3vw,28px);margin-top:22px}
 .meta{font-size:12.5px;color:var(--tx2);margin:10px 0;letter-spacing:.05em} .meta b{color:var(--tx)}
+.meta:empty{display:none}
 .encline{font-size:12px;color:#8fd0a0;margin:12px 0;letter-spacing:.04em}
 .orig{font-size:11.5px;color:var(--tx3);margin:12px 0;line-height:2}
 code{word-break:break-all;color:var(--tx2)}
@@ -744,6 +771,7 @@ code{word-break:break-all;color:var(--tx2)}
 .media .veil{position:absolute;inset:0;z-index:2;pointer-events:none;
   background:radial-gradient(125% 125% at 50% 50%,transparent 42%,rgba(4,6,10,.55) 100%)}
 .imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:14px 0}
+.imgs:empty{display:none}      /* 去重后一张不剩就别留空框 */
 .imgs figure{margin:0} .imgs figcaption{font-size:11px;color:var(--tx3);margin-top:6px;letter-spacing:.1em}
 .tg{margin:8px 0;font-size:12.5px}
 .tg>b{display:inline-block;min-width:56px;color:var(--ac);margin-right:8px;letter-spacing:.14em;font-weight:600}
@@ -794,6 +822,18 @@ pre{white-space:pre-wrap;font-size:12px;color:#9ad8c8;background:rgba(0,0,0,.35)
 .np a:hover{color:var(--ac);border-color:rgba(240,179,92,.5)}
 .np em{font-style:normal;color:var(--tx3);font-size:11px;letter-spacing:.14em;display:block}
 .np b{color:var(--tx);font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+/* 详情页照参考排法那几件: 头图上的播放圆钮、筹码行、类型/人物/视频行、动作排(2026-12-09) */
+.playball{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;
+  background:rgba(8,10,14,.42);border:2px solid rgba(255,255,255,.75);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:22px;padding-left:4px;z-index:2}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.chip{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--tx2);letter-spacing:.04em}
+.chip.age{color:var(--ac);border-color:rgba(240,179,92,.45)}
+.dl{margin:8px 0;font-size:13.5px;color:var(--tx);word-break:break-word}
+.dl b{color:var(--tx3);font-weight:600;margin-right:10px;font-size:12px;letter-spacing:.12em}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.abtn{padding:8px 16px;border:1px solid var(--line);border-radius:10px;color:var(--tx2);font-size:13px;letter-spacing:.06em}
+.abtn:hover{color:var(--ac);border-color:rgba(240,179,92,.5)}
 /* 详情页组件块(components/): 之前没挂样式, 图按原尺寸摆 -> 移动端宽度爆; 这里补自适应与排版(2026-12-09) */
 .comp-detail{margin-top:20px}
 .comp-detail img{max-width:100%;width:100%;height:auto;display:block}
@@ -1875,19 +1915,70 @@ pre.res.bad{color:#ff9c7a}
             return (f'<figure><div class="media"><div class="fill" style="background-image:url(/img/{rid}/{kind})"></div>'
                     f'<img class="main" src="/img/{rid}/{kind}" loading="lazy" onerror="this.style.display=\'none\'">'
                     f'<div class="veil"></div></div><figcaption>{cap}</figcaption></figure>')
-        imgs=frame("cover","封面 · 库内密文内存解密")+frame("filmstrip","拼帧 4 格 · 库内密文内存解密(库里没有这条就现场抽帧加密回填)")
+        # 封面在 hero 和播放框背景里已经摆了一遍; 拼帧若和封面是同一份字节(老库里常见: 封面那份就是从拼帧来的)就不再重复摆(2026-12-09 主人令去重)
+        seen=set()
+        prow=cur.execute("SELECT content_sha256 FROM preview WHERE resource_id=? AND kind='cover' LIMIT 1",(rid,)).fetchone()
+        if prow and prow[0]: seen.add(prow[0])       # 封面那份已经在 hero 和播放框背景里摆过, 下面再出现同字节就不摆
+        parts=[]
+        for kind,cap in (("cover","封面 · 库内密文内存解密"),("filmstrip","拼帧 4 格 · 库内密文内存解密(库里没有这条就现场抽帧加密回填)")):
+            prow=cur.execute("SELECT content_sha256 FROM preview WHERE resource_id=? AND kind=? LIMIT 1",(rid,kind)).fetchone()
+            key=(prow[0] if prow else None)
+            if key and key in seen: continue
+            if key: seen.add(key)
+            parts.append(frame(kind,cap))
+        imgs="".join(parts)
         vline = ""      # 2026-12-09 主人: 视觉判定那串明文不再上详情页(数据还在 vision_result, 要看得走接口)
         st=r[10]
         if st=="enc_in_vault": stline="库里分块密文, 边解边播(进度能拖)"
         elif st=="orig": stline="这条还是原地明文(没搬进加密库)"
         else: stline=str(st or "")
         serline=f"<div class='meta'>系列: <a href='/s/{ser[0]}'>{H_.escape(str(ser[1]))}</a></div>" if ser else ""
-        comp_html = ""
+        comp_html = rest_html = hero_html = ""
         if CP is not None:
             try:
-                comp_html = CP.render_detail(cur, resource_id=rid, mk=MK)
+                rest_html = CP.render_detail(cur, resource_id=rid, mk=MK, skip=["hero"])
             except Exception:
-                comp_html = ""
+                rest_html = ""
+            try:
+                hero_html = CP.render_detail(cur, resource_id=rid, mk=MK, only=["hero"])
+            except Exception:
+                hero_html = ""
+        # 照主人给的参考排法: 头图 -> 标题 -> 一行筹码 -> 类型/人物/视频 -> 动作排 -> 播放框 -> 其余积木(2026-12-09)
+        chips = ['<span class="chip">#%d</span>' % rid]
+        try:
+            d = cf(r[4])
+            if d > 0:
+                chips.append('<span class="chip">%.0f 分钟</span>' % (d / 60))
+        except Exception:
+            pass
+        pv = min(int(x) for x in (r[5], r[6]) if x) if (r[5] and r[6]) else 0   # P 数取短边: 横拍 1280x720 和竖拍 720x1280 都叫 720P
+        if pv:
+            chips.append('<span class="chip">%dP</span>' % pv)
+        if r[17]:
+            chips.append('<span class="chip">%s</span>' % str(r[17]).lstrip(".").upper())
+        alst = (g or {}).get("age") or []
+        if alst:
+            chips.append('<span class="chip age">%s</span>' % H_.escape(str(alst[0][0])))
+        chips.append('<span class="chip">%s</span>' % H_.escape(str(r[8] or "未归类")))
+        chiprow = '<div class="chiprow">' + "".join(chips) + '</div>'
+        types = []
+        for code in (g or {}):
+            if code in ("age", "manage"):
+                continue
+            types += [str(x[0]) for x in (g or {}).get(code) or [] if str(x[0]) not in ("不明", "未标", "待编目")]
+        dlrows = ""
+        if types:
+            dlrows += '<div class="dl"><b>类型</b>%s</div>' % "、".join(H_.escape(x) for x in types[:4])
+        pname = ""
+        if ser:
+            prow2 = cur.execute("SELECT p.name FROM series s JOIN person p ON p.id=s.person_id WHERE s.id=?", (ser[0],)).fetchone()
+            if prow2:
+                pname = str(prow2[0])
+        if pname:
+            dlrows += '<div class="dl"><b>人物</b>%s</div>' % H_.escape(pname)
+        if pv and r[17]:
+            dlrows += '<div class="dl"><b>视频</b>%dP · %s</div>' % (pv, str(r[17]).lstrip(".").upper())
+        acts = '<div class="acts"><a class="abtn" href="#play">▶ 播放</a><a class="abtn" href="/vid/%d">原流</a></div>' % rid
         simline=("<div class='meta'>同系列: "+" · ".join(
             f"<a href='/r/{i2}{'?'+qs if qs else ''}'>#{i2} {H_.escape(str(t2))[:24]}</a>" for i2,t2 in sim)+"</div>") if sim else ""
         npline=f'<div class="np">{nplab(prev,"← 上一条")}{nplab(nxt,"下一条 →")}</div>' if (prev or nxt) else ""
@@ -1896,7 +1987,7 @@ pre.res.bad{color:#ff9c7a}
         m = ST.meta(kind)
         body = ST.view(kind, {"id":rid,"t":str(r[1]),"badge":((ext or "无后缀") if kind==ST.FALLBACK else badge_of(r[5],r[6])),
                               "size":round(cf(int(r[3] or 0))/2**20),"added":str(r[10] or ""),"icon":ST.icon_for(ext, kind),
-                              "ext_label":ext or "无后缀","frames":imgs,"meta_line":str(r[8] or "未归类")},
+                              "ext_label":ext or "无后缀","frames":imgs,"meta_line":""},   # 分类已在筹码行摆过, 策略层那行明文不再重复
                         {"url":f"/r/{rid}","back":back})
         open_how = str(m.get("open") or "new_page")        # 点开之后怎么摆: new_page / overlay / dialog —— 这一套自己声明
         if open_how == "overlay":
@@ -1909,13 +2000,17 @@ pre.res.bad{color:#ff9c7a}
         badge = (ext or "无后缀") if kind==ST.FALLBACK else badge_of(r[5],r[6])
         html=f'''<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>#{rid} · fky 密文库</title>{THEME}</head><body>
-<div class="topbar"><span class="brand">fky <b>密文库</b></span><span class="sp"></span>
-  <a href="{back}">← 回片库</a><a href="/upload">往库里传</a>{topact}</div>
+<div class="topbar"><a class="ticon" href="{back}" aria-label="返回" title="返回上一页"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><a class="ticon" href="/" aria-label="回主界面" title="回主界面"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg></a><a class="ticon" href="/?openSearch=1" aria-label="搜索" title="搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg></a><nav class="d-links"><a href="/upload">往库里传</a><a href="/tags">标签管理</a><a href="/backups">索引db备份</a><a href="/integrity">库体检</a><a href="/settings">设置</a></nav><span class="sp"></span>
+  <a href="/upload">往库里传</a>{topact}</div>
 <div class="wrap"><div class="card">
+{hero_html}
 <h1>{H_.escape(str(r[1]))}</h1>
-<div class="meta">#{rid} · 分类 <b>{H_.escape(str(r[8] or "未归类"))}</b> · {mline}{round(cf(r[3])/2**20)} MB · {r[5] or "?"}×{r[6] or "?"} · {badge} · {H_.escape(str(r[7] or ""))}</div>
+{chiprow}
+{dlrows}
+{acts}
+<div id="play"></div>
 {body}
-<div class="comp-detail">{comp_html}</div>
+<div class="comp-detail">{rest_html}</div>
 {self.pills(g,qs)}
 {serline}
 <div class="encline">存储: {stline} · blob {H_.escape(str(r[9] or "")[:16])}… · sha {H_.escape(str(r[12] or ""))}… · chacha20poly1305 / hkdf:v1</div>
@@ -1952,11 +2047,20 @@ pre.res.bad{color:#ff9c7a}
                 "FROM series_item si JOIN resource r ON r.id=si.resource_id "
                 "WHERE si.series_id=? ORDER BY si.episode, r.id", (sid,)).fetchall()
         is_collection = str(s[2]) == "collection"
+        comp_html = ""
+        if CP is not None:
+            try:
+                comp_html = CP.render_detail(cur, series_id=sid, mk=MK)
+            except Exception:
+                comp_html = ""
         items = ""
+        # 合集页: 成员海报墙交给成员积木画, 页内不再摆第二道(2026-12-09 去重)
+        _wall_dup = is_collection and "comp-members" in comp_html
         for rid, title, ep, dur in rows:
             label = H_.escape(str(title)[:40])
             if is_collection:
-                items += f'<li><a href="/r/{rid}"><img src="/img/{rid}/poster" loading="lazy" onerror="this.style.display=\'none\'">{label}</a></li>'
+                if not _wall_dup:
+                    items += f'<li><a href="/r/{rid}"><img src="/img/{rid}/poster" loading="lazy" onerror="this.style.display=\'none\'">{label}</a></li>'
             else:
                 epv = ep
                 try:
@@ -1964,12 +2068,6 @@ pre.res.bad{color:#ff9c7a}
                 except Exception:
                     pass
                 items += f'<li><a href="/r/{rid}">第{epv}集 {label}</a>{(" · %.1f 分钟" % (cf(dur) / 60)) if dur else ""}</li>'
-        comp_html = ""
-        if CP is not None:
-            try:
-                comp_html = CP.render_detail(cur, series_id=sid, mk=MK)
-            except Exception:
-                comp_html = ""
         poster = ""
         if AW is not None:
             try:
@@ -1978,14 +2076,14 @@ pre.res.bad{color:#ff9c7a}
                 poster = ""
         html = f'''<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{H_.escape(str(s[1]))} · fky 密文库</title>{THEME}</head><body>
-<div class="topbar"><span class="brand">fky <b>密文库</b></span><span class="sp"></span>
-  <a href="/">← 回片库</a></div>
+<div class="topbar"><a class="ticon" href="/?openSearch=1" aria-label="搜索" title="搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg></a><a class="ticon" href="/" aria-label="回主界面" title="回主界面"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg></a><nav class="d-links"><a href="/">← 回片库</a><a href="/upload">往库里传</a><a href="/settings">设置</a></nav><span class="sp"></span>
+  <a href="/">← 回片库</a><a href="/upload">往库里传</a></div>
 <div class="wrap"><div class="card">
 <h1>{H_.escape(str(s[1]))}</h1>
 <div class="meta">{"电影合集" if is_collection else "剧集"} · {len(rows)} 部/集</div>
 {f'<img src="{poster}" style="max-width:300px" loading="lazy">' if poster else ""}
 {comp_html}
-<ol>{items}</ol>
+{'' if ("comp-episodes" in comp_html or "comp-members" in comp_html) else f'<ol>{items}</ol>'}
 </div></div></body></html>'''
         self._send(200, "text/html; charset=utf-8", _tv_html(html, q).encode("utf-8"))
 

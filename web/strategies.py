@@ -236,6 +236,10 @@ def _render(raw, item, m):
         if k == "META": return _H.escape(str(m.get("label") or m["name"]))
         if k in ("play_icon","zoom_icon","down_icon"): return ICONS[k.replace("_icon","")]
         v = item.get(k, "")
+        if isinstance(v, str):
+            s = v.strip()
+            if s.startswith("<") and s.endswith(">"):
+                return v                        # 已是 HTML 片段(封面/拼帧那类): 原样放进去, 别逃一遍成明文
         return _H.escape(str(v)) if not isinstance(v, (dict, list)) else _H.escape(json.dumps(v, ensure_ascii=False))
     raw = re.sub(r"\{\{\s*([A-Za-z0-9_]+)\s*\}\}", sub, raw)
     return re.sub(r"\{\{#([A-Za-z0-9_]+)\}\}(.*?)\{\{/\1\}\}",

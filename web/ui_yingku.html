@@ -876,7 +876,40 @@ body.is-menu-locked { overflow: hidden; }
   .nav-links { display: none; }
   .nav-burger { display: inline-flex; }
   .nav-burger { margin-left: auto; }
-  .search { display: none; }          /* 顶栏搜索让位给抽屉里那个大的 */
+  .search { display: none; }          /* 顶栏搜索让位给弹层里那个 */
+#mSearch{display:none}              /* 手机那条搜索栏并进弹层, 不再单摆 */
+#catSeg{display:none}               /* 分类挪到最外面的页签条, 筛选区里那颗不再摆 */
+.ticon{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;color:var(--tx2)}
+.ticon:hover{color:var(--ac)}
+/* 移动端/桌面端两套摆法(2026-12-09): 窄屏走手机那套(图标行+页签+弹层+抽屉), 宽屏走桌面那套(文字菜单+内联搜索) */
+.d-links{display:none;align-items:center;gap:16px}
+.d-links a{color:var(--tx2);font-size:13px;letter-spacing:.08em}
+.d-links a:hover{color:var(--ac)}
+@media (min-width:900px){
+  .d-links{display:flex}
+  #tBack,#tSearch{display:none}            /* 桌面端搜索摆回顶栏内联, 返回/搜索图标让位 */
+  .nav-burger{display:none}                /* 菜单已经在顶栏摆开, 不用抽屉 */
+  .search{display:flex;align-items:center;gap:8px;flex:0 1 320px}
+  .search input{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0b0f18;color:var(--tx);font-size:13px}
+  .catTabs{padding:6px clamp(14px,4vw,40px) 12px}
+  .wrap{padding-bottom:80px}
+}
+@media (max-width:899px){
+  .search{display:none}
+}
+.catTabs{display:flex;gap:6px;overflow-x:auto;padding:2px clamp(14px,4vw,40px) 10px;margin:-6px auto 0;max-width:1180px;-webkit-overflow-scrolling:touch}
+.ctab{flex:0 0 auto;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--tx2);font-size:13px;letter-spacing:.06em;white-space:nowrap}
+.ctab i{font-style:normal;color:var(--tx3);font-size:11px;margin-left:6px}
+.ctab.on{background:#f0b35c;color:#221503;border-color:#f0b35c;font-weight:600}
+.ctab.on i{color:rgba(34,21,3,.6)}
+.searchOv{position:fixed;inset:0;z-index:60;background:rgba(5,7,11,.6);display:flex;align-items:flex-start;justify-content:center;padding:12vh 14px 0}
+.searchOv[hidden]{display:none}
+.so-box{width:min(560px,92vw);background:#10151f;border:1px solid var(--line);border-radius:14px;padding:16px}
+.so-head{display:flex;align-items:center;justify-content:space-between;color:var(--tx);font-size:14px;letter-spacing:.12em;margin-bottom:12px}
+.so-row{display:block;margin:10px 0}
+.so-row b{display:block;color:var(--tx3);font-size:12px;letter-spacing:.1em;margin-bottom:6px;font-weight:600}
+.so-row input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0b0f18;color:var(--tx);font-size:14px}
+.so-act{display:flex;gap:10px;margin-top:14px}
   .avatar { margin-left: 0; }
 }
 @media (max-width: 720px) {
@@ -934,21 +967,49 @@ body.is-menu-locked { overflow: hidden; }
     <span class="tag">全加密</span>
   </a>
 
+  <button class="ticon" id="tBack" type="button" aria-label="返回" title="返回上一页">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+  </button>
+  <a class="ticon" href="/" aria-label="回主界面" title="回主界面">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg>
+  </a>
+  <button class="ticon" id="tSearch" type="button" aria-label="搜索" title="搜索">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg>
+  </button>
+
+  <!-- 桌面端那套顶栏: 文字菜单 + 内联搜索; 移动端藏掉, 走图标行+弹层 -->
+  <nav class="d-links" aria-label="主菜单">
+    <a href="/upload">往库里传</a><a href="/tags">标签管理</a><a href="/backups">索引db备份</a>
+    <a href="/integrity">库体检</a><a href="/settings">设置</a>
+  </nav>
+
   <button class="nav-burger" id="navBurger" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="navDrawer">
     <span class="nb-lines" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="nb-text">菜单</span>
   </button>
 
   <label class="search">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/>
-    </svg>
     <input type="search" id="q" placeholder="搜标题、剧集、演员、简介、标签…" aria-label="搜索媒体库">
     <button class="q-clear" id="qClear" type="button" aria-label="清除搜索" hidden>×</button>
   </label>
 
   <a class="avatar" href="/upload" title="往库里传" aria-label="上传">传</a>
 </header>
+
+<!-- 分类页签: 放在最外面, 一定要选一颗, 默认第一颗(没有全部) -->
+<nav class="catTabs" id="catTabs" aria-label="分类"></nav>
+
+<!-- 搜索弹层: 顶栏那颗搜索点开才出来, 标题搜索和标签搜索都集成在里面 -->
+<div class="searchOv" id="searchOv" hidden role="dialog" aria-modal="true" aria-label="搜索">
+  <div class="so-box">
+    <div class="so-head"><span>搜索</span><button class="nd-close" id="soClose" type="button" aria-label="收起搜索">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button></div>
+    <label class="so-row"><b>标题/文字</b><input type="search" id="sqIn" placeholder="搜标题、剧集、演员、简介、标签…"></label>
+    <label class="so-row"><b>标签名</b><input type="search" id="tgIn" placeholder="含这个词的标签, 取第一个贴进筛选"></label>
+    <div class="so-act"><button class="abtn" id="soApply" type="button">应用</button><button class="abtn" id="soClear" type="button">清空</button></div>
+  </div>
+</div>
 
 <!-- 手机上也一眼能看到的搜索栏(只在窄屏出现): 顶栏那个在窄屏藏起来, 这个不藏 -->
 <div class="m-search" id="mSearch">
@@ -1165,7 +1226,8 @@ body.is-menu-locked { overflow: hidden; }
     var line = String(msg || '').slice(0, 300);
     window.__ERRS__.push(kind + ' ' + line);
     try {
-      fetch('/api/err', { method: 'POST', headers: { 'Content-Type': 'text/plain', 'X-Fky': 'fetch' }, body: kind + ' ' + line });
+      var p = fetch('/api/err', { method: 'POST', headers: { 'Content-Type': 'text/plain', 'X-Fky': 'fetch' }, body: kind + ' ' + line });
+      if (p && p.catch) p.catch(function () {});   // 报话自身失败别再炸一条 unhandledrejection 出来, 免得滚雪球
     } catch (e) {}
   }
   window.addEventListener('error', function (e) {
@@ -1376,12 +1438,14 @@ body.is-menu-locked { overflow: hidden; }
   }
 
   function renderCats(M) {
-    var seg = document.getElementById('catSeg');
-    seg.innerHTML = [['', '全部', M.grand_total]].concat(M.cats || []).map(function (c) {
-      var on = state.cats.indexOf(c[0]) >= 0;
-      return '<button class="seg-btn' + (on ? ' on' : '') + '" type="button" data-cat="' + esc(c[0]) + '" aria-pressed="' + on + '">' +
+    var seg = document.getElementById('catTabs');          // 分类页签在最外面: 单选, 一定要选一颗
+    if (!seg) return;
+    var all = M.cats_all || M.cats || [];
+    seg.innerHTML = all.map(function (c) {
+      var on = state.cats[0] === c[0];
+      return '<button class="ctab' + (on ? ' on' : '') + '" type="button" data-cat="' + esc(c[0]) + '" aria-pressed="' + on + '">' +
         esc(c[1] || '未归类') + '<i>' + c[2] + '</i></button>';
-    }).join('');
+    }).join('') || '<span class="pinfo">库里还没有分类</span>';
   }
 
   function renderAges(M) {
@@ -1505,6 +1569,10 @@ body.is-menu-locked { overflow: hidden; }
 
   function paint(D, keepScroll) {
     var M = D.meta || {};
+    if (!state.cats.length && M.cats_all && M.cats_all.length) {
+      state.cats = [M.cats_all[0][0]];                       // 没带分类进来: 默认落第一颗, 再取一次
+      renderCats(M); load(); return;
+    }
     window.__LAST_META__ = M;                     // 抽屉里那份实况要跟着走
     var _fd = document.getElementById('ndTotal');  // 抽屉开着时刷新要跟着刷
     if (_fd && navDrawer && !navDrawer.hidden) fillDrawer();
@@ -1551,6 +1619,32 @@ body.is-menu-locked { overflow: hidden; }
   }
 
   /* ---------- 交互 ---------- */
+  /* 顶栏搜索弹层 + 返回/主界面(2026-12-09 照参考排法: 搜索集成进弹层, 点了才出来) */
+  function openSearch(){ var o=document.getElementById('searchOv'); if(!o) return; o.hidden=false;
+    var i=document.getElementById('sqIn'); if(i){ i.value=state.q||''; setTimeout(function(){ i.focus(); },0); } }
+  function closeSearch(){ var o=document.getElementById('searchOv'); if(o) o.hidden=true; }
+  var _ts=document.getElementById('tSearch'); if(_ts) _ts.addEventListener('click', openSearch);
+  var _tc=document.getElementById('soClose'); if(_tc) _tc.addEventListener('click', closeSearch);
+  var _tb=document.getElementById('tBack'); if(_tb) _tb.addEventListener('click', function(){ if(history.length>1) history.back(); else location.href='/'; });
+  var _sa=document.getElementById('soApply');
+  if(_sa) _sa.addEventListener('click', function(){
+    var t=((document.getElementById('sqIn')||{}).value||'').trim();
+    state.q=t; state.p=1;
+    var tg=((document.getElementById('tgIn')||{}).value||'').trim();
+    var done=function(){ closeSearch(); var e1=document.getElementById('q'); if(e1) e1.value=state.q; load(); };
+    if(tg){ fetch('/api/tags?q='+encodeURIComponent(tg), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(D){ var g=(D.groups||[]); var nm=g.length?String(g[0][0]||g[0]||''):''; if(nm) state.tags=[nm]; done(); })
+      .catch(done); }
+    else done();
+  });
+  var _sc=document.getElementById('soClear');
+  if(_sc) _sc.addEventListener('click', function(){
+    var a=document.getElementById('sqIn'); if(a) a.value=''; var b=document.getElementById('tgIn'); if(b) b.value='';
+    state.q=''; state.tags=[]; state.p=1; closeSearch(); load();
+  });
+  if (/[?&]openSearch=1/.test(location.search)) openSearch();
+
   function toggleTag(t, dim) {
     /* 年龄段那一维的标签贴进 ages —— 跟上面年龄段的药丸同一个意思(同一维取并集); 别的维仍是同时满足 */
     var arr = (dim === 'age') ? state.ages : state.tags;
@@ -1565,12 +1659,11 @@ body.is-menu-locked { overflow: hidden; }
     if (i >= 0) state.kinds.splice(i, 1); else state.kinds.push(k);   // 多选=并集
     state.p = 1; load();
   });
-  document.getElementById('catSeg').addEventListener('click', function (e) {
+  document.getElementById('catTabs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-cat]'); if (!b) return;
-    var c = b.dataset.cat;
-    if (!c) state.cats = [];                                  // 「全部」= 把分类清空
-    else { var i = state.cats.indexOf(c); if (i >= 0) state.cats.splice(i, 1); else state.cats.push(c); }
-    state.p = 1; load();
+    state.cats = [b.dataset.cat];                              // 一定要选一颗: 点哪颗就是哪颗, 没有全部
+    state.tags = []; state.p = 1;                              // 换分类: 上面贴的标签清掉, 标签列也只剩这颗的
+    load();
   });
   document.getElementById('subChips').addEventListener('click', function (e) {
     var b = e.target.closest('[data-order]'); if (!b) return;

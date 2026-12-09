@@ -179,7 +179,7 @@ def build_ctx(con, resource_id=None, series_id=None, mk=None):
     return ctx
 
 
-def render_detail(con, resource_id=None, series_id=None, mk=None):
+def render_detail(con, resource_id=None, series_id=None, mk=None, only=None, skip=None):
     """按配置清单一块一块画, 返回整段 HTML。没有配置就用默认清单。"""
     ctx = build_ctx(con, resource_id, series_id, mk)
     own_cfg = get_config(con, resource_id=resource_id, series_id=series_id)
@@ -202,6 +202,10 @@ def render_detail(con, resource_id=None, series_id=None, mk=None):
             continue
         name = str(item.get("type") or "")
         if not name:
+            continue
+        if only and name not in only:
+            continue
+        if skip and name in skip:
             continue
         # 继承: 自己的简介/演员空着, 就拿合集/剧集的, 标出来
         use_item = dict(item)
