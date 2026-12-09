@@ -165,7 +165,7 @@ def in_stage(p):
     except (OSError, ValueError): return False
 
 def video_src(rid):
-    """抽帧用的视频从哪来(主人定的顺序: 先加密, 抽帧就从密文来):
+    """抽帧用的视频从哪来(既定顺序: 先加密, 抽帧就从密文来):
     已加密 -> 把库内密文分块解成 cache 中转里的临时明文片(ffmpeg 必须能 seek, 硬塞管道抽不出帧), 用完即删;
     还没加密(或解不出来) -> 退回登记出处那份明文文件(旧文件只读, 不动它)。返回 (明文视频路径|None, 是不是奴婢的临时片)"""
     r=cur.execute("SELECT vault_rel,vault_path,blob_id,nonce,vault_status,orig_note,width,height FROM resource WHERE id=?",(rid,)).fetchone()
@@ -173,7 +173,7 @@ def video_src(rid):
     rel,vp,bid,nonce,vstat,orig,w,h=r
     if not (w and h): return None,False               # 库里宽高为空=这条没有视频流(比如只有 aac 音轨), 抽不出画面
     src=None
-    _sto,src=V.locate(rel)                     # 定位只认 vault_rel + 主索引 vault_store 登记的主/备库(2026-11-22 主人令: 索引里旧绝对 vault_path 不再当兜底)
+    _sto,src=V.locate(rel)                     # 定位只认 vault_rel + 主索引 vault_store 登记的主/备库(2026-11-22 定案: 索引里旧绝对 vault_path 不再当兜底)
     if src is not None and bid and nonce:
         d=PREV/str(rid); d.mkdir(parents=True, exist_ok=True)
         tmp=d/"plain.mp4"
@@ -375,7 +375,7 @@ def in_upload(p):
     except (OSError, ValueError): return False
 
 def ingest(pth, cat_override=None, vision=False, encrypt=True, dry=False, del_upload=False, cover_hint=None, kind=None):
-    """主人定的顺序: 登记 -> 先加密视频 -> 从库内密文抽帧(临时明文用完即删) -> 帧加密对sha删明文 -> [vision] -> 上传件明文当场弃
+    """既定顺序: 登记 -> 先加密视频 -> 从库内密文抽帧(临时明文用完即删) -> 帧加密对sha删明文 -> [vision] -> 上传件明文当场弃
     kind=None 走后缀判类型(视频/图片), 给了就按它走; 图片走 image 分支(整份加密, 不抽帧)。
     del_upload=True 只在看门狗确认「视频加密校验过 + 帧零校验失败」且文件确实在上传暂存里时才动手删"""
     global LAST_STATS
@@ -443,7 +443,7 @@ def ingest(pth, cat_override=None, vision=False, encrypt=True, dry=False, del_up
             dup=cur.execute("SELECT id FROM resource WHERE id<>? AND content_sha256=? LIMIT 1",(rid,sha)).fetchone()
             if dup:
                 cur.execute("UPDATE resource SET status='dup_suspect' WHERE id=?",(rid,)); con.commit()
-                enc["dup_of"]=dup[0]; print(f"  [!] 内容与 #{dup[0]} 一模一样 -> 这条标 dup_suspect(留哪条等主人定)")
+                enc["dup_of"]=dup[0]; print(f"  [!] 内容与 #{dup[0]} 一模一样 -> 这条标 dup_suspect(留哪条等用户定)")
     # 4) vision(可选): 明文早删了就从密文解进内存喂模型, 不落盘
     if vision:
         try:

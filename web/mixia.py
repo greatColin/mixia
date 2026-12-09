@@ -7,7 +7,7 @@
     python mixia.py web   [--pass 口令]         起 web 服务(先出开库页: 选库 + 输口令; 库清单在 config.json)
     python mixia.py ingest <目录/文件> [--pass 口令]   命令行入库(和 /upload 走同一条管线)
 
-设计口径(2026-12 主人定案, 全新代码, 没有历史包袱):
+设计口径(2026-12 定案, 全新代码, 没有历史包袱):
   · 主索引是 SQLCipher 加密库: 口令 -> PBKDF2(salt=mixia-sqlcipher-v1, 20 万轮) -> 32B -> PRAGMA key
   · 主密钥 32B 与口令无关: init 时随机生成, 只写进库内 vault_key 表, 默认不写 master.key 文件。
     只有显式给了 --export-master-key <路径>, 才把主密钥写到那个位置(由人定, 比如离线 U 盘)。

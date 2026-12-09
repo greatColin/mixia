@@ -115,7 +115,7 @@ def check_store(con, store, exp_map, mode, jobs=2, limit=None, log=print, tag=""
 
 
 def run(con, mode="quick", stores=None, jobs=2, limit=None, report=None, fix=False, note="", log=print):
-    """三档体检的总流程: 逐颗库核对 -> 密文 sha 在库间对平(ct 档要这一步才有裁决力) -> 记账 + 出报告 -> (主人点头才) 修 """
+    """三档体检的总流程: 逐颗库核对 -> 密文 sha 在库间对平(ct 档要这一步才有裁决力) -> 记账 + 出报告 -> (用户点头才) 修 """
     VS.ensure(con)
     exp_map, skip = VS.expected(con)
     ss = stores or VS.enabled_stores(con)
@@ -139,7 +139,7 @@ def run(con, mode="quick", stores=None, jobs=2, limit=None, report=None, fix=Fal
     def _go(s):     # 一颗库一条独立读取路(两颗盘各读各的, 互不挡道: 实测单盘读 ~190MB/s, 库内开几条读流也扛得住)
         return s["id"], check_store(con, s, exp_map, mode, jobs=jobs, limit=limit, log=log, tag=" " + s["name"] + " ")
     if todo:
-        nth = max(1, min(len(todo), int(V.kv("check_store_threads", 1) or 1)))    # 单线程: 不抢盘(2026-12 主人令), 后续要快再调这一条
+        nth = max(1, min(len(todo), int(V.kv("check_store_threads", 1) or 1)))    # 单线程: 不抢盘(2026-12 定案), 后续要快再调这一条
         with ThreadPoolExecutor(max_workers=nth) as ex:
             for sidd, (st, res, lines) in ex.map(_go, todo):
                 allres[sidd] = res; allst[sidd] = st
@@ -239,7 +239,7 @@ def run(con, mode="quick", stores=None, jobs=2, limit=None, report=None, fix=Fal
                     items.append(dict(blob_id=bid, store_id=sidd, store_name=s["name"], store_root=s["root_path"],
                                       vault_rel=(BM.get(bid) or (None, None))[0]))
         if items:
-            log("\n--- 主人点头(--fix): 开始修 %d 条 ---" % len(items))
+            log("\n--- 用户点头(--fix): 开始修 %d 条 ---" % len(items))
             r = VS.repair(con, mode=("deep" if mode == "deep" else ("ct" if mode == "ct" else "quick")), items=items, log=log)
             fixed = r["fixed"]
             fixlines.append("修复: 办 %d 条, 搬回并复验成 %d 条, 没法裁决 %d 条, 跳过 %d 条"
@@ -283,7 +283,7 @@ def main():
     ap = argparse.ArgumentParser(description="加密库完整性体检(quick/ct/deep) —— 只报; 加 --fix 才算点头动手修")
     ap.add_argument("--mode", default="quick", choices=["quick", "ct", "deep"])
     ap.add_argument("--store", default=None, help="只查某颗库(名字或 id, 逗号可给多个)")
-    ap.add_argument("--jobs", default="1", help="每颗库几条读流(默认1=单线程不抢盘, 2026-12 主人令; 想快自己调大)")
+    ap.add_argument("--jobs", default="1", help="每颗库几条读流(默认1=单线程不抢盘, 2026-12 定案; 想快自己调大)")
     ap.add_argument("--limit", default=None, help="每颗库只抽前 N 颗(试跑用)")
     ap.add_argument("--report", default=None)
     ap.add_argument("--fix", action="store_true", help="查完就修 = 点头(坏的那颗改名 .bad-时间 留着, 一律不删)")

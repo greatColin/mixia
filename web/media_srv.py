@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""映库 媒体库服务 (web 前端, 默认 :8090) — 加密库的浏览器界面(界面皮 ui_yingku.html 跟代码走)
+"""密匣 mixia 媒体库服务 (web 前端, 默认 :8090) — 加密库的浏览器界面(界面皮 ui_yingku.html 跟代码走)
 结构: / 片库页(皮=同目录 ui_yingku.html: 16:9 卡片墙 + 分类/年龄/标签筛选; 标签几百个 -> 面板分页, 网格也分页)
       /api/data=网格+分面计数 JSON · /api/tags=标签面板分页 JSON(每页 48 个, 可搜可挑维度)
       /r/<id> 详情(16:9 解密流播放 + 全标签 + 上一条/下一条) · /upload 网页进料 · /backups 索引db备份台账
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import vault_lib as V
 if V.help_requested(): print(__doc__); raise SystemExit(0)   # 在看帮助: 先报自己的用法就走, 别去import别的模块替它说话
 import ingest_new as IN          # 入库流水线(登记->先加密->从密文抽帧->帧加密->删上传明文): 上传接口直接调它
-import vault_sync as VS           # 主库↔备库台账/异步补齐/点头才修(2026-11-22 主人令: 冗余由库软件自己管, 不靠外部 txt)
+import vault_sync as VS           # 主库↔备库台账/异步补齐/点头才修(2026-11-22 定案: 冗余由库软件自己管, 不靠外部 txt)
 import vault_check as VC          # 三档体检(quick 目录 / ct 密文 sha / deep 回解)
 import strategies as ST          # 类型策略层(插件位): 后缀表/列表组件/点击页/管线/路由, 每种类型一个目录
 try:
@@ -39,7 +39,7 @@ con=V.conn(V.DBF, timeout=60); con.text_factory=str; cur=con.cursor(); lock=thre
 INGEST_LOCK=threading.Lock()      # 入库流水线单写者: 多线程服务里两个上传不能同时招呼同一条 ingest_new 连接和它的 LAST_STATS
 MK=V.master_key()
 DIMN={"age":"年龄段","body":"性征","sexact":"玩法","count":"人数","dress":"服饰","scene":"场景","form":"形式机位","attr":"内容属性","manage":"管理"}   # 维名一律跟主索引 tag_dim.name 一字不差(界面/详情同一个叫法)
-WARN="\u26a0"      # 待复核标签的小三角(旧版留着: 视觉打的标签有的把握低, 得让主人看出来)
+WARN="\u26a0"      # 待复核标签的小三角(旧版留着: 视觉打的标签有的把握低, 得让用户看出来)
 
 def cf(x):
     try: return float(x)
@@ -65,7 +65,7 @@ def decrypt_stream(vp, bid, nonce_hex, mk):
         yield blk
         bi+=1
 
-STAGE=V.stage("中转_预览")   # 与 ingest_new 同一个明文中转: 明文只当中间态, 用完即删(2026-11-15 主人规矩)
+STAGE=V.stage("中转_预览")   # 与 ingest_new 同一个明文中转: 明文只当中间态, 用完即删(2026-11-15 既定规矩)
 UP=V.stage("中转_上传")      # /upload 的暂存: 上传件的明文只在"加密+校验通过"之前待在这儿, 通过就当场删
 SNAPTMP=V.stage("中转_索引") # 旧快照链的明文中转(备份改成整颗复制后已不产明文; 留着空跑不碍事)
 
@@ -97,7 +97,7 @@ _BKSERVED=set()       # "这条用的是备库镜像"这件事同一颗只记一
 
 def vp_of(rel, _abslegacy=None):
     """库内密文定位: 只认索引里的 vault_rel + 主索引 vault_store 表登记的主/备库位置。
-       2026-11-22 主人令: 老的绝对 vault_path 兜底拆掉了 —— 索引里那一列从此只是溯源备注, 不再拿它找文件。
+       2026-11-22 定案: 老的绝对 vault_path 兜底拆掉了 —— 索引里那一列从此只是溯源备注, 不再拿它找文件。
        主库那份不在就用备库那份(镜像的意义在这儿: 拔了主盘还能放, 用的就是对平过的镜像); 启用的库里都没有 -> None(接口 404 记 srv_no_ciphertext)。
        第二个参数(老调用方传的绝对 vault_path)从此忽略不用, 留着只为不改调用处。"""
     s, p = V.locate(rel)
@@ -136,7 +136,7 @@ def backfill_store(rid, kind, data):
             cur.execute("INSERT INTO audit_log(ts,actor,action,resource_id,detail) VALUES(?,?,?,?,?)",
                         (time.strftime("%Y-%m-%d %H:%M:%S"),"agent","srv_backfill_failed",rid,f"{kind}: {e}"))
             con.commit()
-        return data                                    # 存不进去也别让主人看不到图(这次转发, 但记账催紧)
+        return data                                    # 存不进去也别让用户看不到图(这次转发, 但记账催紧)
     with lock:
         rel=V.vrel(tgt)
         cur.execute("""INSERT OR IGNORE INTO preview(resource_id,kind,path,pending,blob_id,vault_path,vault_rel,orig_note,enc_algo,blob_key_id,nonce,content_sha256,orig_size)
@@ -151,15 +151,15 @@ def backfill_store(rid, kind, data):
     return data
 
 # ============================================================
-# 界面皮(2026-11-16 照一套「映库 YINGKU」模板重构的界面, 皮跟代码走; 皮里没有一字节媒体数据)
+# 界面皮(2026-11-16 照一套「密匣 mixia」模板重构的界面, 皮跟代码走; 皮里没有一字节媒体数据)
 #   片库页 = 同目录 ui_yingku.html: 跟着代码走的**代码资产**(里面没有一个字节的媒体数据, 明文无所谓), 搬家跟着 tools 一起走
 #   首屏不再二次请求: 服务端按当前 URL 把第一屏算好注入 __BOOT_JSON__, 之后前端只问 /api/data 与 /api/tags
-#   主人话「标签可能很多, 可以用分页」-> 标签面板服务端分页(每页 48 个, 可搜可挑维度), 片库网格也按页取(每页 60 条)
+#   既定要求「标签可能很多, 可以用分页」-> 标签面板服务端分页(每页 48 个, 可搜可挑维度), 片库网格也按页取(每页 60 条)
 #   详情页/上传页不另开 HTML 资产, 直接用下面这套同色皮 THEME
 # ============================================================
 UIFILE=Path(__file__).resolve().parent/"ui_yingku.html"
 GRID_PAGE=60            # 片库每页条数
-TAG_PAGE=48             # 标签面板每页个数(主人: 标签可能很多 -> 分页)
+TAG_PAGE=48             # 标签面板每页个数(用户: 标签可能很多 -> 分页)
 DIM_ORDER=["age","count","body","sexact","dress","scene","form","attr","manage"]   # 卡片/详情里标签展示的维度优先(沿用旧版习惯)
 _ui_cache={"src":None,"mt":0.0}
 
@@ -197,7 +197,7 @@ def pint(s,lo=1,hi=None,dflt=1):
     if hi is not None and n>hi: n=hi
     return n
 
-AGE_TAGS=set()              # 「年龄段」这一维的标签名(启动时刷一次, 每次算分面前再刷; 主人 2026-11-16 令: 这一维开放多选=并集)
+AGE_TAGS=set()              # 「年龄段」这一维的标签名(启动时刷一次, 每次算分面前再刷; 用户 2026-11-16 令: 这一维开放多选=并集)
 def refresh_age_tags():     # 调用方须已持 lock
     global AGE_TAGS
     AGE_TAGS={r[0] for r in cur.execute("SELECT t.name FROM tag t JOIN tag_dim d ON d.id=t.dim_id WHERE d.code='age'")}
@@ -588,7 +588,7 @@ def api_data(q):
                 "SELECT rt.resource_id,t.name,d.code,d.name,rt.confidence,rt.review_flag FROM resource_tag rt "
                 "JOIN tag t ON t.id=rt.tag_id JOIN tag_dim d ON d.id=t.dim_id "
                 f"WHERE rt.resource_id IN ({marks})",ids):
-                if code=="manage" or tname in ("不明","未标"): continue      # 卡片下面那几个标签是给主人挑内容用的, 库位和「不明」摆上去纯占地方
+                if code=="manage" or tname in ("不明","未标"): continue      # 卡片下面那几个标签是给用户挑内容用的, 库位和「不明」摆上去纯占地方
                 tagmap.setdefault(rid,[]).append((tname,code,dname,cf(conf),1 if rf else 0))
         Wk,Ak=build_where(q,"q",drop_kind=True)
         kf=kind_facets()
@@ -852,7 +852,7 @@ pre{white-space:pre-wrap;font-size:12px;color:#9ad8c8;background:rgba(0,0,0,.35)
 </style>'''
 
 # ---------------- 手机 WebApp(PWA) + 电视端 ----------------
-# 用户的真实情况: 雷鸟鹤6 26款电视装不了浏览器, 手机浏览器上下两条栏占地方。
+# 现实情况: 电视装不了浏览器, 手机浏览器上下两条栏占地方。
 # 做法: 手机走 PWA(装到主屏幕后 standalone 全屏, 没有地址栏); 电视走 ?tv=1 / /tv
 # 大字大卡片 + 遥控器方向键导航, 再加一个最小 Android TV WebView 壳子(见 ../apps/tv/)。
 # 注意: Service Worker 只在安全上下文生效(localhost / https), 局域网 http 下
@@ -942,7 +942,7 @@ def logline(code, path, nbytes, ms):
     line="%s %-4d %-46s %8d B  %6d ms" % (time.strftime("%H:%M:%S"), code, path[:46], nbytes, ms)
     LOGQ.append(line)
     del LOGQ[:-200]
-    try: sys.stderr.write(line + "\n")            # 起服务那份日志里直接能看到(主人要按真实流程对日志)
+    try: sys.stderr.write(line + "\n")            # 起服务那份日志里直接能看到(用户要按真实流程对日志)
     except Exception: pass
     return line
 
@@ -1003,7 +1003,7 @@ class H(BaseHTTPRequestHandler):
         self._t = time.time()
         try:
             u=urllib.parse.urlparse(self.path); p=u.path; q=urllib.parse.parse_qs(u.query)
-            if p=="/": return self.page_ui(q)                      # 片库页(主人给的「映库」皮, 数据服务端注入)
+            if p=="/": return self.page_ui(q)                      # 片库页(用户给的片库界面皮, 数据服务端注入)
             if p=="/api/data": return self._json(api_data(q))      # 片库网格+分面计数(JSON, 前端翻页/筛选都问它)
             if p=="/api/tags": return self._json(api_tags(q))      # 标签面板: 几百个标签 -> 服务端分页
             if p=="/api/tags/manage": return self._json(tag_manage_list())   # 标签管理页要的全部(分组+标签+被贴次数)
@@ -1027,10 +1027,10 @@ class H(BaseHTTPRequestHandler):
             m=re.match(r"^/file/(\d+)$",p)
             if m: return self.file_down(int(m.group(1)))
             if p=="/upload": return self.page_upload()
-            if p=="/settings": return self.page_settings()            # 设置页(2026-12 主人令: 加备库 + 完整性校验都收在这一页)
+            if p=="/settings": return self.page_settings()            # 设置页(2026-12 定案: 加备库 + 完整性校验都收在这一页)
             if p=="/settings/check": return self.settings_check()     # 备库地址校验(JSON, 确认前那一步)
             if p=="/backups": return self.backup_list()
-            if p=="/integrity": return self.page_integrity()          # 库体检页(三档自检 + 点头修复 + 队列进度, 2026-11-22 主人令)
+            if p=="/integrity": return self.page_integrity()          # 库体检页(三档自检 + 点头修复 + 队列进度, 2026-11-22 定案)
             if p=="/api/integrity": return self._json(api_integrity(q))
             for up, fn in (("/api/up/status","up_status"),("/api/up/start","up_start"),("/api/up/finish","up_finish"),("/api/up/abort","up_abort")):
                 if p==up: return getattr(self, fn)(q)         # 分片上传: 开工/问进度/收工/不传了
@@ -1142,7 +1142,7 @@ class H(BaseHTTPRequestHandler):
             mode=(q.get("mode",["quick"])[0] if q.get("mode") else "quick")
             if mode not in ("quick","ct","deep"): mode="quick"
             if which=="run": r=_intkick(mode, fix=False)
-            elif which=="fix": r=_intkick(mode, fix=True)             # 这颗钮就是主人点头: 只有这一步才动文件
+            elif which=="fix": r=_intkick(mode, fix=True)             # 这颗钮就是用户点头: 只有这一步才动文件
             elif which=="sync": r=_synckick()
             else: return self._send(404,"application/json",json.dumps({"ok":False,"error":"不认这步"},ensure_ascii=False).encode("utf-8"))
             if r is None:
@@ -1150,7 +1150,7 @@ class H(BaseHTTPRequestHandler):
             return self._json({"ok":True,"what":which,"mode":mode})
         if u.path=="/backups":
             bid=backup_now()
-            if self.headers.get("X-Fky","").lower()=="fetch":                       # 界面那颗钮是 fetch 问的 -> 回 JSON, 别把整页 HTML 塞回按钮里
+            if self.headers.get("X-Mixia","").lower()=="fetch":                       # 界面那颗钮是 fetch 问的 -> 回 JSON, 别把整页 HTML 塞回按钮里
                 with lock: n=cur.execute("SELECT COUNT(*) FROM meta_snapshot").fetchone()[0]
                 return self._json({"bak":bid,"rows":int(n)})
             return self._redir("/backups?ok="+urllib.parse.quote(bid))
@@ -1175,7 +1175,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(500,"text/plain",f"err {e}\n{tb}".encode("utf-8"))
         return self._send(404,"text/plain",b"not found")
 
-    # ---------- 上传进料(2026-11-15 主人要的内网 NAS 式: 只能往上丢, 服务不读主人任何本地目录) ----------
+    # ---------- 上传进料(2026-11-15 用户要的内网 NAS 式: 只能往上丢, 服务不读用户任何本地目录) ----------
     def _safe_name(self, raw):
         n=urllib.parse.unquote(str(raw or "").replace("\\","/").split("/")[-1])   # 只认文件名: 客户端报整条路径或 ../ 都当文件名处理
         n=re.sub(r"[^\w\u4e00-\u9fff.\- ]+","_",n).strip(" .")[:150]
@@ -1458,10 +1458,10 @@ class H(BaseHTTPRequestHandler):
             import traceback; tb=traceback.format_exc()[-500:]
             return self._send(500,"text/plain",f"err {e}\n{tb}".encode("utf-8"))
 
-    # ---------- 设置页(2026-12 主人令: 加备库 + 完整性校验, 都收在这一页) ----------
+    # ---------- 设置页(2026-12 定案: 加备库 + 完整性校验, 都收在这一页) ----------
     def settings_check(self):
         """备库地址校验(JSON): 目录必须已存在 + 里面一颗文件都没有(防写错地址, 也防选错文件夹)。
-           只报话, 不落库 —— 落库要主人再点「确认添加」那一步。"""
+           只报话, 不落库 —— 落库要用户再点「确认添加」那一步。"""
         q=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         raw=(q.get("path",[""])[0] or "").strip()
         name=(q.get("name",[""])[0] or "").strip()
@@ -1653,7 +1653,7 @@ function bcheck(){
 function badd(){
   if(!CHK) return;
   fetch('/settings/add?path='+encodeURIComponent(CHK.path)+'&name='+encodeURIComponent(CHK.name),
-        {method:'POST',headers:{'X-Fky':'fetch'}})
+        {method:'POST',headers:{'X-Mixia':'fetch'}})
     .then(function(r){return r.json();}).then(function(j){
       document.getElementById('bmsg').textContent = j.ok ? ('加好了: '+j.name) : (j.error||'没成');
       if(j.ok){ CHK=null; document.getElementById('badd').disabled=true; setTimeout(function(){location.reload();},900); }
@@ -1663,7 +1663,7 @@ function apsave(){
   var v=document.querySelector('input[name="aprio"]:checked');
   if(!v) return;
   fetch('/settings/artwork-priority?value='+encodeURIComponent(v.value),
-        {method:'POST',headers:{'X-Fky':'fetch'}})
+        {method:'POST',headers:{'X-Mixia':'fetch'}})
     .then(function(r){return r.json();}).then(function(j){
       document.getElementById('apmsg').textContent = j.ok ? '存好了, 刷新卡片就按这个来' : (j.error||'没成');
       if(j.ok){ setTimeout(function(){location.reload();},700); }
@@ -1672,13 +1672,13 @@ function apsave(){
 function iscan(){
   document.getElementById('ifix').disabled = true;
   document.getElementById('imsg').textContent = '扫着呢…';
-  fetch('/integrity/run?mode='+document.getElementById('imode').value,{method:'POST',headers:{'X-Fky':'fetch'}})
+  fetch('/integrity/run?mode='+document.getElementById('imode').value,{method:'POST',headers:{'X-Mixia':'fetch'}})
     .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})
     .then(function(x){ if(x.s===409){ document.getElementById('imsg').textContent=x.j.error||'已有一档在跑'; return; } poll(); })
     .catch(function(e){ document.getElementById('imsg').textContent='发不出去: '+e; });
 }
 function ifix(){
-  fetch('/integrity/fix?mode='+document.getElementById('imode').value,{method:'POST',headers:{'X-Fky':'fetch'}})
+  fetch('/integrity/fix?mode='+document.getElementById('imode').value,{method:'POST',headers:{'X-Mixia':'fetch'}})
     .then(function(r){return r.json();}).then(function(j){
       document.getElementById('imsg').textContent = j.ok ? '修着呢…' : '没成'; poll(); });
 }
@@ -1725,11 +1725,11 @@ var CONC = 2;                      // 同时交几片(内网, 两片够把管子
 function shaOf(blob){ return blob.arrayBuffer().then(function(b){ return crypto.subtle.digest('SHA-256', b); }).then(function(d){ return Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,'0');}).join(''); }); }
 function say(t){ document.getElementById('s').textContent = t; }
 function post(url, body){
-  return fetch(url, { method:'POST', headers:{'Content-Type':'application/json','X-Fky':'fetch'}, body: body ? JSON.stringify(body) : undefined })
+  return fetch(url, { method:'POST', headers:{'Content-Type':'application/json','X-Mixia':'fetch'}, body: body ? JSON.stringify(body) : undefined })
          .then(function(r){ return r.json(); });
 }
 function putPart(sid, no, blob){
-  return fetch('/api/up/part?sid='+sid+'&no='+no, { method:'PUT', headers:{'X-Fky':'fetch'}, body: blob })
+  return fetch('/api/up/part?sid='+sid+'&no='+no, { method:'PUT', headers:{'X-Mixia':'fetch'}, body: blob })
          .then(function(r){ return r.json(); });
 }
 function sendFile(f, cat, vis, box){
@@ -1801,7 +1801,7 @@ function up(){
 }
 </script>'''
         html = ('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
-             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>往库里传 · fky 密文库</title>' + THEME + '''
+             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>往库里传 · 密匣 mixia</title>' + THEME + '''
 <style>
 .frow{padding:12px 0;border-top:1px solid var(--line)}
 .fname{font-size:13.5px;color:var(--tx);word-break:break-all}
@@ -1811,10 +1811,10 @@ function up(){
 pre.res{white-space:pre-wrap;font-size:12px;color:#9ad;margin:6px 0 0;max-height:180px;overflow:auto}
 pre.res.bad{color:#ff9c7a}
 </style></head><body>
-<div class="topbar"><span class="brand">fky <b>密文库</b></span><span class="sp"></span>
+<div class="topbar"><span class="brand">密匣 <b>mixia</b></span><span class="sp"></span>
   <a href="/">← 回片库</a><a href="/backups">索引db备份</a></div>
 <div class="wrap"><div class="card"><h1>往库里传</h1>
-<div class="meta">服务只收传上来的件，<b>一个字都不读主人的本地目录</b>。每个文件切 8 MiB 一片, 一片一个请求交上来 —— 传一半断了, 再点一次只交缺的那几片(服务端认得哪几片已经在了)。收进 cache 中转后按主人定的顺序跑：登记 → 先加密视频 → 从库内密文抽帧 → 帧也加密 → 独立回解对 sha → 校验通过就当场删掉传上来的明文。</div>
+<div class="meta">服务只收传上来的件，<b>一个字都不读用户的本地目录</b>。每个文件切 8 MiB 一片, 一片一个请求交上来 —— 传一半断了, 再点一次只交缺的那几片(服务端认得哪几片已经在了)。收进 cache 中转后按既定顺序跑：登记 → 先加密视频 → 从库内密文抽帧 → 帧也加密 → 独立回解对 sha → 校验通过就当场删掉传上来的明文。</div>
 <div class="drop">挑好文件点下面的「传」。命令行进料也行：
 <code>curl -F "files=@片.mp4" "PORT/upload?cat=示例分类&amp;vision=1"</code><br>
 <code>curl -T 片.mp4 "PORT/put?name=片.mp4&amp;up=批次号"</code></div>
@@ -1884,7 +1884,7 @@ pre.res.bad{color:#ff9c7a}
 
     # ---------- pages ----------
     def page_ui(self, q):
-        """片库页 = 主人给的「映库」皮(tools\\ui_yingku.html) + 服务端按当前 URL 算好的首屏(省掉首屏再问一次)
+        """片库页 = 用户给的片库界面皮(tools\\ui_yingku.html) + 服务端按当前 URL 算好的首屏(省掉首屏再问一次)
         标签几百个: 面板走 /api/tags 服务端分页; 网格走 /api/data 分页 —— 页面本身只管画"""
         src=ui_src()
         if not src:
@@ -1915,7 +1915,7 @@ pre.res.bad{color:#ff9c7a}
             return (f'<figure><div class="media"><div class="fill" style="background-image:url(/img/{rid}/{kind})"></div>'
                     f'<img class="main" src="/img/{rid}/{kind}" loading="lazy" onerror="this.style.display=\'none\'">'
                     f'<div class="veil"></div></div><figcaption>{cap}</figcaption></figure>')
-        # 封面在 hero 和播放框背景里已经摆了一遍; 拼帧若和封面是同一份字节(老库里常见: 封面那份就是从拼帧来的)就不再重复摆(2026-12-09 主人令去重)
+        # 封面在 hero 和播放框背景里已经摆了一遍; 拼帧若和封面是同一份字节(老库里常见: 封面那份就是从拼帧来的)就不再重复摆(2026-12-09 定案去重)
         seen=set()
         prow=cur.execute("SELECT content_sha256 FROM preview WHERE resource_id=? AND kind='cover' LIMIT 1",(rid,)).fetchone()
         if prow and prow[0]: seen.add(prow[0])       # 封面那份已经在 hero 和播放框背景里摆过, 下面再出现同字节就不摆
@@ -1927,7 +1927,7 @@ pre.res.bad{color:#ff9c7a}
             if key: seen.add(key)
             parts.append(frame(kind,cap))
         imgs="".join(parts)
-        vline = ""      # 2026-12-09 主人: 视觉判定那串明文不再上详情页(数据还在 vision_result, 要看得走接口)
+        vline = ""      # 2026-12-09 用户: 视觉判定那串明文不再上详情页(数据还在 vision_result, 要看得走接口)
         st=r[10]
         if st=="enc_in_vault": stline="库里分块密文, 边解边播(进度能拖)"
         elif st=="orig": stline="这条还是原地明文(没搬进加密库)"
@@ -1943,7 +1943,7 @@ pre.res.bad{color:#ff9c7a}
                 hero_html = CP.render_detail(cur, resource_id=rid, mk=MK, only=["hero"])
             except Exception:
                 hero_html = ""
-        # 照主人给的参考排法: 头图 -> 标题 -> 一行筹码 -> 类型/人物/视频 -> 动作排 -> 播放框 -> 其余积木(2026-12-09)
+        # 照用户给的参考排法: 头图 -> 标题 -> 一行筹码 -> 类型/人物/视频 -> 动作排 -> 播放框 -> 其余积木(2026-12-09)
         chips = ['<span class="chip">#%d</span>' % rid]
         try:
             d = cf(r[4])
@@ -1999,7 +1999,7 @@ pre.res.bad{color:#ff9c7a}
         mline = "" if kind==ST.FALLBACK else f'{round(cf(r[4])/60,1)} 分钟 · '
         badge = (ext or "无后缀") if kind==ST.FALLBACK else badge_of(r[5],r[6])
         html=f'''<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>#{rid} · fky 密文库</title>{THEME}</head><body>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>#{rid} · 密匣 mixia</title>{THEME}</head><body>
 <div class="topbar"><a class="ticon" href="{back}" aria-label="返回" title="返回上一页"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><a class="ticon" href="/" aria-label="回主界面" title="回主界面"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg></a><a class="ticon" href="/?openSearch=1" aria-label="搜索" title="搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg></a><nav class="d-links"><a href="/upload">往库里传</a><a href="/tags">标签管理</a><a href="/backups">索引db备份</a><a href="/integrity">库体检</a><a href="/settings">设置</a></nav><span class="sp"></span>
   <a href="/upload">往库里传</a>{topact}</div>
 <div class="wrap"><div class="card">
@@ -2075,7 +2075,7 @@ pre.res.bad{color:#ff9c7a}
             except Exception:
                 poster = ""
         html = f'''<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{H_.escape(str(s[1]))} · fky 密文库</title>{THEME}</head><body>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{H_.escape(str(s[1]))} · 密匣 mixia</title>{THEME}</head><body>
 <div class="topbar"><a class="ticon" href="/?openSearch=1" aria-label="搜索" title="搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg></a><a class="ticon" href="/" aria-label="回主界面" title="回主界面"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg></a><nav class="d-links"><a href="/">← 回片库</a><a href="/upload">往库里传</a><a href="/settings">设置</a></nav><span class="sp"></span>
   <a href="/">← 回片库</a><a href="/upload">往库里传</a></div>
 <div class="wrap"><div class="card">
@@ -2119,7 +2119,7 @@ pre.res.bad{color:#ff9c7a}
                 except Exception: return None
                 if src.stat().st_size<1024: return None
             else:
-                # 主人 2026-11-15 深夜令: 旧备份不依赖、库里只有密文 —— 没有库内密文就不去读旧明文, 记一笔走负缓存
+                # 2026-11-15 定案: 旧备份不依赖、库里只有密文 —— 没有库内密文就不去读旧明文, 记一笔走负缓存
                 noct(rid,"make_grid",f"vault_status={vstat} vault_rel={vrel} blob={'有' if bid else '无'} nonce={'有' if nonce else '无'}")
                 GRID_CACHE[key]=b""
                 return None
@@ -2234,7 +2234,7 @@ pre.res.bad{color:#ff9c7a}
             if not data:
                 data=backfill_store(rid,kind,self.make_grid(rid))   # 现解现抽 -> 加密入库 -> 转发; 明文不落盘留存
         if not data:
-            # 主人 2026-11-15 深夜令: 旧备份不依赖也不动 —— 没有库内密文就 404, 绝不去读溯源那份旧明文(它只是个备注)
+            # 2026-11-15 定案: 旧备份不依赖也不动 —— 没有库内密文就 404, 绝不去读溯源那份旧明文(它只是个备注)
             noct(rid,f"img:{kind}",f"库内密文定位 {'成' if ct else '不成'} 溯源(不读它):{note}")
             return self._send(404,"text/plain","没有可转发的图(库里这条没有可用密文, 也不回读旧备份明文)".encode("utf-8"))
         self._send(200,"image/jpeg",data,extra={"Cache-Control":"no-store"})
@@ -2300,7 +2300,7 @@ pre.res.bad{color:#ff9c7a}
                 except BrokenPipeError: break
                 off+=n; remain-=n
             return
-        # 主人 2026-11-15 深夜令: 旧备份不依赖也不动 —— 没有可用的库内密文就 404, 绝不开溯源原件那份明文
+        # 2026-11-15 定案: 旧备份不依赖也不动 —— 没有可用的库内密文就 404, 绝不开溯源原件那份明文
         noct(rid,"vid",f"vault_status={vstat} blob={'有' if bid else '无'} 定位 {'成' if ct else '不成'} 溯源(不读它):{orig}")
         return self._send(404,"text/plain","这条没有可用的库内密文(不读旧备份里的明文原件)".encode("utf-8"))
 
@@ -2351,13 +2351,13 @@ pre.res.bad{color:#ff9c7a}
         js='''<script>
 function bgen(ev){ ev.preventDefault();
   var out=document.getElementById('bout'); out.textContent='备份中…';
-  fetch('/backups',{method:'POST',headers:{'X-Fky':'fetch'}})
+  fetch('/backups',{method:'POST',headers:{'X-Mixia':'fetch'}})
     .then(function(r){return r.json();}).then(function(j){
       out.textContent = j.ok===false ? (j.error||'没成') : ('备份好了: '+j.bak+' (共 '+j.rows+' 份)');
       setTimeout(function(){location.reload();},900); });
   return false; }
 function bdel(id){ if(!confirm('删这份备份? 台账行删掉, 那颗 .db 改名留着')) return;
-  fetch('/backups/delete?id='+encodeURIComponent(id),{method:'POST',headers:{'X-Fky':'fetch'}})
+  fetch('/backups/delete?id='+encodeURIComponent(id),{method:'POST',headers:{'X-Mixia':'fetch'}})
     .then(function(r){return r.json();}).then(function(j){
       document.getElementById('bout').textContent = j.ok ? ('删了: '+id+' (剩 '+j.rows+' 份)') : '台账里没这份';
       setTimeout(function(){location.reload();},900); }); }
@@ -2365,18 +2365,18 @@ function bdel(id){ if(!confirm('删这份备份? 台账行删掉, 那颗 .db 改
         return self._send(200,"text/html; charset=utf-8",(body+js).encode("utf-8"))
 
     def page_integrity(self):
-        """库体检页(2026-11-22 主人令: 库的完整性与冗余由软件自己管, 不靠外部一份 txt):
-           给主人摊开 —— 主/备库现况、blob_mirror 台账各状态、待补队列、最近几次体检与报告;
+        """库体检页(2026-11-22 定案: 库的完整性与冗余由软件自己管, 不靠外部一份 txt):
+           给用户摊开 —— 主/备库现况、blob_mirror 台账各状态、待补队列、最近几次体检与报告;
            三档体检各一颗钮(只报不动文件), 「修复」那颗才是点头(坏的那颗改名 .bad-时间 留着, 一律不删), 另有一颗催后台补一轮"""
         d=api_integrity({"count":["1"]})
         P=[]
         P.append('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">')
-        P.append('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>库体检 · fky 密文库</title>'+THEME+'</head><body>')
-        P.append('<div class="topbar"><span class="brand">fky <b>密文库</b></span><span class="sp"></span>'
+        P.append('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>库体检 · 密匣 mixia</title>'+THEME+'</head><body>')
+        P.append('<div class="topbar"><span class="brand">密匣 <b>mixia</b></span><span class="sp"></span>'
                  '<a href="/">← 回片库</a><a href="/upload">往库里传</a><a href="/backups">索引db备份</a></div>')
         P.append('<div class="wrap"><div class="card"><h1>库体检（完整性与冗余，库自己管）</h1>')
         P.append('<div class="meta">主库/备库的位置与角色写在主索引 <code>vault_store</code> 表（1 主 + 0..N 备，备可停用可没有）；'
-                 '每一颗密文在每个库里的地址、字节数、密文 sha256、状态、什么时候验的 —— 逐行记在 <code>blob_mirror</code> 表。这一页只念账；改账（动文件）要主人点头。</div>')
+                 '每一颗密文在每个库里的地址、字节数、密文 sha256、状态、什么时候验的 —— 逐行记在 <code>blob_mirror</code> 表。这一页只念账；改账（动文件）要用户点头。</div>')
         # 库位置
         rows="".join("<tr><td>%s</td><td><code>%s</code></td><td><code>%s</code></td><td>%s</td><td class='r'>%s</td><td>%s</td></tr>" % (
             H_.escape("主库（写库，新内容只落它）" if r["role"]=="primary" else "备库（镜像）"),
@@ -2387,9 +2387,9 @@ function bdel(id){ if(!confirm('删这份备份? 台账行删掉, 那颗 .db 改
         if d["tune"]["locate_mode"]!="主索引 vault_store":
             P.append('<p class="ok">注意：vault_store 表里还没有启用的行 —— 眼下先用「主索引同目录/vault」顶着；跑一遍 <code>python migrate_stores.py --db &lt;主索引&gt; --primary &lt;写库&gt; --backup &lt;备库&gt;</code> 登记好就回到正经轨道。</p>')
         P.append('<p class="lead">三档体检：<b>秒级</b>只比“该有哪些颗、每颗多大”（几秒）；<b>密文档</b>每颗密文整份读出来算 sha256，并在库与库之间对平（读一整库，207GB 量级约 25~30 分钟，两颗盘各读各的不挡道）；<b>回解档</b>每颗逐块 ChaCha20Poly1305 解回明文再对主索引的 <code>content_sha256</code>，连 nonce 错位、钥匙不对都抓得住（约 30 分钟一颗库）。'
-                 '<b>这一页上点体检钮只报坏、不动文件</b>；要库自己修就得点「修复」那颗 —— 那一颗才算主人点头。</p>')
+                 '<b>这一页上点体检钮只报坏、不动文件</b>；要库自己修就得点「修复」那颗 —— 那一颗才算用户点头。</p>')
         P.append('<p class="lead">修的时候怎么知道该信谁：能自证的才算对 —— 回解档能解出对得上索引的明文 = 铁证；密文档只认“别的库里也记着同一个指纹”的那份（自己给自己记的账不算数，坏掉的那颗当初也好过）；'
-                 '谁都无法自证就标 <code>undecidable</code> 先别动，用回解档裁决。搬回来还会当场复验；原来那颗坏的先改名 <code>.bin.bad-时间</code> 留在原地当证据，<b>一律不删</b>（主人的删除两步规矩）。'
+                 '谁都无法自证就标 <code>undecidable</code> 先别动，用回解档裁决。搬回来还会当场复验；原来那颗坏的先改名 <code>.bin.bad-时间</code> 留在原地当证据，<b>一律不删</b>（删除两步规矩）。'
                  '离线备份（那种不登记进库位置表的老副本）不进这张表，只当备注，见 <code>kv_state.offline_backup_note</code>）。</p>')
         # 台账
         chips="".join('<span class="chip">%s %s</span>' % (H_.escape(m["state"]), "{0:,}".format(m["n"])) for m in d["mirror"])
@@ -2437,7 +2437,7 @@ function bdel(id){ if(!confirm('删这份备份? 台账行删掉, 那颗 .db 改
         P.append('<h2>进度（这页自己每 3 秒问一次 /api/integrity）</h2><pre id="prog" class="prog">…</pre>')
         P.append('<script>var T=null;'
                  'function kick(u,b){b.disabled=true;var t=b.textContent;b.textContent="跑着呢…";'
-                 'fetch(u,{method:"POST",headers:{"X-Fky":"fetch"}}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})'
+                 'fetch(u,{method:"POST",headers:{"X-Mixia":"fetch"}}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})'
                  '.then(function(x){if(x.s===409){alert(x.j.error||"已经有一档在跑了");b.disabled=false;b.textContent=t;return;}poll();})'
                  '.catch(function(e){alert("发不出去: "+e);b.disabled=false;b.textContent=t;});}'
                  'function render(j){var el=document.getElementById("prog");var c=j.cur||{};'
@@ -2457,7 +2457,7 @@ INT_LOCK=threading.Lock()
 INTCUR={"state":"idle","mode":"","fix":False,"started":"","lines":[],"result":None}   # 界面发起的体检/修复跑到哪儿了(逐行日志都在这儿, /api/integrity 念给前端)
 
 def _intkick(mode, fix=False):
-    """后台跑一档体检(带 fix 就是主人点了「修复」那颗钮 = 点头才动文件)。这条线程自己开一条 sqlite 连接;
+    """后台跑一档体检(带 fix 就是用户点了「修复」那颗钮 = 点头才动文件)。这条线程自己开一条 sqlite 连接;
        结果由 vault_check 自己写进 integrity_run 与 kv_state.integrity_last, 页面刷新就能看到。"""
     global INTCUR
     with INT_LOCK:
@@ -2488,7 +2488,7 @@ def _intkick(mode, fix=False):
     return True
 
 def _synckick(files=40, mb=1500):
-    """「催后台补一轮」: 后台立刻办一轮队列(服务里本来就养着一条常驻同步线程, 这颗钮是给主人催一下, 不等它)"""
+    """「催后台补一轮」: 后台立刻办一轮队列(服务里本来就养着一条常驻同步线程, 这颗钮是给用户催一下, 不等它)"""
     def go():
         c=None
         try:
@@ -2544,15 +2544,15 @@ if __name__=="__main__":
     _st=V.reload_stores()# 库位置与主/备角色从主索引 vault_store 表读; 表没行就先用「主索引同目录/vault」顶着
     _vc=VS.db(); VS.ensure(_vc); _vc.close()       # 台账/队列/体检台账三张表不在就顺手建上(只建表, 不动既有数据)
     STOP=threading.Event()
-    # 备库同步不再自启线程(主人 2026-12 令「都改成手动触发」): 设置页 / settings/check → 手动跑 run_once, 单线程不抢盘
+    # 备库同步不再自启线程(用户 2026-12 令「都改成手动触发」): 设置页 / settings/check → 手动跑 run_once, 单线程不抢盘
     srv=ThreadingHTTPServer((HOST,PORT),H)                     # 绑 0.0.0.0: 当内网 NAS 视频服务用, 别的设备也能连
     try: ips=sorted({i for i in socket.gethostbyname_ex(socket.gethostname())[2] if not i.startswith("127.")})
     except Exception: ips=[]
     _mode='主索引 vault_store 表' if V.STORE_MODE=='db' else 'vault_store 表还没建(先用主索引同目录的 vault 顶着)'
     _bk=', '.join('%s=%s' % (b['name'], b['root']) for b in V.backups()) or '没登记备库(库里就一颗主库)'
     print(f"写库(主) {V.VAULT} | 库位置来自 {_mode} | 备库 {_bk} | 主索引 {DB} | 钥匙 {'库内' if not V.KEYF else V.KEYF} | 中转 {V.CACHE} | 上传暂存 {UP} | 抽帧中转 {STAGE} | 启动清残留: 清了 {n0} 个")
-    print(f"fky 视频服务(内网 NAS) 本机 http://127.0.0.1:{PORT}/" + ("" if not ips else "  内网 " + "  ".join(f"http://{i}:{PORT}/" for i in ips)) + f"  (绑 {HOST}:{PORT})")
-    print("  片库页(主人给的「映库」皮) / · 接口 /api/data(网格+分面) 与 /api/tags(标签分页, 每页 %d 个) · 详情 /r/<id>(带上一条下一条) · /vid 分块解密流(Range/HEAD) · /img 解密转发+缺图自愈 · /upload 网页上传或多文件 curl -F · PUT /put · POST /backups" % TAG_PAGE)
+    print(f"密匣 mixia 视频服务(内网 LAN) 本机 http://127.0.0.1:{PORT}/" + ("" if not ips else "  内网 " + "  ".join(f"http://{i}:{PORT}/" for i in ips)) + f"  (绑 {HOST}:{PORT})")
+    print("  片库页(用户给的片库界面皮) / · 接口 /api/data(网格+分面) 与 /api/tags(标签分页, 每页 %d 个) · 详情 /r/<id>(带上一条下一条) · /vid 分块解密流(Range/HEAD) · /img 解密转发+缺图自愈 · /upload 网页上传或多文件 curl -F · PUT /put · POST /backups" % TAG_PAGE)
     print("  库体检 /integrity(三档自检+点头修复+队列) 与 /api/integrity · 备库同步手动触发(设置页那颗钮, 单流不抢盘, 参数在主索引 kv_state: sync_bytes_per_sec/sync_gap_ms) · 命令行 vault_check.py 与 vault_sync.py 照同一个 --db 开同一颗库")
     _ui=ui_src()
     print(f"  界面皮 {UIFILE.parent.name}/{UIFILE.name}: 读到 {len(_ui)} 字符" + ("" if _ui else "  ← 没找到! 片库页会报错(/api /vid /img /upload 照常)"))

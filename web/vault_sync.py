@@ -322,7 +322,7 @@ def enqueue(con, items, stores_ids=None, note="", front=False):
 
 
 def new_blob(con, blob_id, rel, kind, ct_bytes=None, ct_sha=None, src_note=""):
-    """主库刚落一颗(入库/自愈/备份): 先把主库那行记成已验, 再给每颗备库塞一条队列。主库完成即上传完成 —— 主人这条照办"""
+    """主库刚落一颗(入库/自愈/备份): 先把主库那行记成已验, 再给每颗备库塞一条队列。主库完成即上传完成 —— 这条照办"""
     c = con if con is not None else db()
     own = con is None
     try:
@@ -522,7 +522,7 @@ def scan_fill(con=None, mode="quick", store_id=None, max_add=200000, log=print):
         if own: c.close()
 
 
-# ---------- 修复(主人点头才走这条路) ----------
+# ---------- 修复(用户点头才走这条路) ----------
 def find_bad(con, store_id=None, states=("missing", "bad_size", "bad_ct", "bad_deep", "undecidable")):
     """台账里认定为"坏/缺/没法裁决"的条目(fix 的默认对象; pending 是队列该干的活, 不在这里)"""
     q = ("SELECT m.*, s.name store_name, s.root_path store_root, s.role FROM blob_mirror m JOIN vault_store s ON s.id=m.store_id"
@@ -585,7 +585,7 @@ def repair(con=None, mode="ct", store_id=None, limit=None, dry=False, items=None
             accept = [x for x in cands if x[2]]
             prim = [x for x in accept if x[0]["role"] == "primary"]
             if mode == "ct" and not wit and not prim and len(accept) >= 2:
-                cands_note = "几颗备份都没记过指纹、谁也证明不了自己"      # 全库都没指纹、又没有主库那份可比: 按主人的话不猜
+                cands_note = "几颗备份都没记过指纹、谁也证明不了自己"      # 全库都没指纹、又没有主库那份可比: 按用户的话不猜
             accept = [x for x in cands if x[2]]
             prim = [x for x in accept if x[0]["role"] == "primary"]
             if mode == "ct" and not wit and not prim and len(accept) >= 2:
@@ -607,7 +607,7 @@ def repair(con=None, mode="ct", store_id=None, limit=None, dry=False, items=None
             try:
                 if tgt.is_file():
                     bad_name = "%s.bad-%s" % (tgt.name, time.strftime("%Y%m%d-%H%M%S"))
-                    os.replace(tgt, tgt.with_name(bad_name))          # 坏的那颗改名留着, 不删(主人的删除两步规矩)
+                    os.replace(tgt, tgt.with_name(bad_name))          # 坏的那颗改名留着, 不删(删除两步规矩)
             except OSError as ex:
                 out["errs"].append("改名坏档失败 %s: %s" % (tgt, ex))
             try:
@@ -676,7 +676,7 @@ def status(con=None, show_top=8):
         bad = _currows(c.execute("SELECT count(*) n FROM blob_mirror WHERE state IN ('missing','bad_size','bad_ct','bad_deep','undecidable')"))[0]["n"]
         pend = _currows(c.execute("SELECT count(*) n FROM sync_queue WHERE status='pending'"))[0]["n"]
         print("\n总话: 台账里坏/缺/难判 %d 条, 队列待补 %d 条 —— %s"
-              % (bad, pend, "干净" if bad == 0 and pend == 0 else "需要补(补用 scan/once; 真要改文件用 fix, 等于主人点头)"))
+              % (bad, pend, "干净" if bad == 0 and pend == 0 else "需要补(补用 scan/once; 真要改文件用 fix, 等于用户点头)"))
         return dict(bad=int(bad), pending=int(pend))
     finally:
         if own: c.close()

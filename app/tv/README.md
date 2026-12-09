@@ -6,9 +6,9 @@
 
 ## 适用
 
-- 雷鸟鹤 6 26 款（MT9653，四核 A73）：64 位硬件，装 `arm64-v8a` 那个包。
+- 64 位 Android TV（如 MT9653 一类四核 SoC）：装 `arm64-v8a` 那个包。
 - 更老的 32 位电视：装 `armeabi-v7a` 那个包。
-- 系统：灵控系统 3.0（Android TV），有 WebView 就行。
+- 系统：Android TV，有 WebView 就行。
 
 ## 先装到电视上
 
@@ -38,7 +38,7 @@ cd app/tv
 编完在 `app/build/outputs/apk/release/` 里，一共两个包：
 
 - `app-armeabi-v7a-release.apk`（32 位）
-- `app-arm64-v8a-release.apk`（64 位，鹤 6 26 款用这个）
+- `app-arm64-v8a-release.apk`（64 位，多数新电视用这个）
 
 注意：
 

@@ -87,7 +87,7 @@ def key_state():
 def main():
     open_log()
     _mode = "主索引 vault_store 表" if V.STORE_MODE == "db" else "vault_store 表还没建(先用主索引同目录的 vault 顶着)"
-    print(f"—— 映库·启动体检（库位置读 {_mode}）——")
+    print(f"—— 密匣·启动体检（库位置读 {_mode}）——")
     print(f"  主索引: {V.DBF}")
     print(f"  明文中转: {V.CACHE}")
     miss = []

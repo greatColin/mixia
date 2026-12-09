@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  映库 · 片库页界面皮(跟代码走; 风格沿用一套 16:9 片库模板, 皮里没有一字节媒体数据)
-  风格沿用 kimi-k3 / colin.cheng.ai; 所有视频位统一 16:9;
+  密匣 · 片库页界面皮(跟代码走; 风格沿用一套 16:9 片库模板, 皮里没有一字节媒体数据)
+  风格沿用一套 16:9 片库模板; 所有视频位统一 16:9;
   不规则图片用「等比缩到贴边 + 同图放大模糊铺满」的方式变成规则横屏
   数据不再写死: 首屏由服务端注入 window.__INIT__, 之后走 /api/data(片库+分面) 与 /api/tags(标签分页)
   标签多达数百个 -> 面板里按服务端分页(每页 48 个), 片库网格也按页取(每页 60 条)
@@ -18,7 +18,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
-<title>片库 · fky 密文库</title>
+<title>片库 · 密匣 mixia</title>
 <script>/* 电视 ?tv=1 时早点挂上 tv-mode, 免得首屏闪一下正常版 */
 if (location.search.indexOf('tv=1') >= 0) document.documentElement.classList.add('tv-mode');</script>
 <style>
@@ -963,7 +963,7 @@ body.is-menu-locked { overflow: hidden; }
       <circle cx="11" cy="29" r="1.4" fill="#f0b35c" opacity=".85"/>
       <circle cx="29" cy="29" r="1.4" fill="#f0b35c" opacity=".85"/>
     </svg>
-    <span class="wordmark">fky 密文库</span>
+    <span class="wordmark">密匣 mixia</span>
     <span class="tag">全加密</span>
   </a>
 
@@ -1156,9 +1156,9 @@ body.is-menu-locked { overflow: hidden; }
           <circle cx="11" cy="29" r="1.4" fill="#f0b35c" opacity=".85"/>
           <circle cx="29" cy="29" r="1.4" fill="#f0b35c" opacity=".85"/>
         </svg>
-        <span class="wordmark">fky 密文库</span>
+        <span class="wordmark">密匣 mixia</span>
       </a>
-      <p>主人的私人放映厅, 跑在家里这台机器上。视频先进来再落库: 上传 → 登记 → 加密视频 → 从库内密文抽帧 → 帧也加密 → 校验通过就删掉传上来的明文。密文库底下清一色 <code>.bin</code>, 连文件名都不认得出内容; 主密钥就在代码边上, 加密库里不放钥匙。手机竖拍、方图低清, 都会被规整进同一块 16:9 的框里看。</p>
+      <p>私人放映厅, 跑在家里这台机器上。视频先进来再落库: 上传 → 登记 → 加密视频 → 从库内密文抽帧 → 帧也加密 → 校验通过就删掉传上来的明文。密文库底下清一色 <code>.bin</code>, 连文件名都不认得出内容; 主密钥就在代码边上, 加密库里不放钥匙。手机竖拍、方图低清, 都会被规整进同一块 16:9 的框里看。</p>
       <div class="f-stats">
         <div class="f-stat"><b id="statTotal">…</b><span>条视频</span></div>
         <div class="f-stat"><b id="statBytes">…</b><span>已用空间</span></div>
@@ -1179,7 +1179,7 @@ body.is-menu-locked { overflow: hidden; }
     <div class="f-col">
       <h4>说明</h4>
       <p class="f-note">
-        界面皮: 照主人的 <code>yingku-library.html</code>「映库」改版重构<br>
+        界面皮: 照一套 16:9 片库模板改版重构<br>
         视频流: <code>/vid/&lt;id&gt;</code> 分块解密, 支持 Range 拖进度<br>
         封面: <code>/img/&lt;id&gt;/cover</code> 内存解密转发, 缺图自愈<br>
         接口: <code>/api/data</code> · <code>/api/tags</code>(标签分页)<br>
@@ -1188,8 +1188,8 @@ body.is-menu-locked { overflow: hidden; }
     </div>
   </div>
   <div class="footer-bottom">
-    <span id="snapMsg">© 2026 fky · 运行于本机 · 数据不离开主人的硬盘</span>
-    <span>界面沿用 映库 YINGKU 设计 · colin.cheng.ai</span>
+    <span id="snapMsg">© 2026 密匣 mixia · 运行于本机 · 数据不离开这台机器</span>
+    <span>界面皮: 密匣 mixia</span>
   </div>
 </footer>
 
@@ -1219,14 +1219,14 @@ body.is-menu-locked { overflow: hidden; }
 </div>
 
 <script>
-/* 出错就报回服务(进 /api/log 那份日志): 页面上一出问题, 主人不用开控制台也能看见 */
+/* 出错就报回服务(进 /api/log 那份日志): 页面上一出问题, 用户不用开控制台也能看见 */
 (function () {
   window.__ERRS__ = [];
   function post(kind, msg) {
     var line = String(msg || '').slice(0, 300);
     window.__ERRS__.push(kind + ' ' + line);
     try {
-      var p = fetch('/api/err', { method: 'POST', headers: { 'Content-Type': 'text/plain', 'X-Fky': 'fetch' }, body: kind + ' ' + line });
+      var p = fetch('/api/err', { method: 'POST', headers: { 'Content-Type': 'text/plain', 'X-Mixia': 'fetch' }, body: kind + ' ' + line });
       if (p && p.catch) p.catch(function () {});   // 报话自身失败别再炸一条 unhandledrejection 出来, 免得滚雪球
     } catch (e) {}
   }
@@ -1243,8 +1243,8 @@ body.is-menu-locked { overflow: hidden; }
 <script>window.__INIT__=__BOOT_JSON__;</script>
 <script>
 /* ============================================================
-   fky 密文库 · 片库页脚本(数据全从服务取, 标签与网格都走服务端分页)
-   界面皮沿用 映库 YINGKU · colin.cheng.ai
+   密匣 mixia · 片库页脚本(数据全从服务取, 标签与网格都走服务端分页)
+   界面皮: 密匣 mixia
    ============================================================ */
 (function () {
   'use strict';
@@ -1324,7 +1324,7 @@ body.is-menu-locked { overflow: hidden; }
   }
 
   /* ---------- 状态: 分类(多选·并集) / 年龄段(多选·并集) / 标签(多选·同时满足) / 文字 / 排序 / 页码 ---------- */
-  /* 主人 2026-11-16 令「既然不是互斥，那就开放多选」: 分类与年龄段都改成可勾好几颗, 同一维里取并集; 别的维标签仍是 AND */
+  /* 用户 2026-11-16 令「既然不是互斥，那就开放多选」: 分类与年龄段都改成可勾好几颗, 同一维里取并集; 别的维标签仍是 AND */
   var state = { kinds: [], cats: [], q: '', ages: [], tags: [], order: 'added', p: 1 };
 
   function readURL() {
@@ -1989,7 +1989,7 @@ body.is-menu-locked { overflow: hidden; }
   if (!snapBtn) { /* 这份皮被备份页复用/或按钮不在页上: 跳过, 后面照样跑 */ }
   else snapBtn.addEventListener('click', function () {
     snapBtn.disabled = true; snapMsg.textContent = '正在备份…(把主索引那颗加密 db 整颗复制到 vault\\meta, 不再套第二层加密)';
-    fetch('/backups', { method: 'POST', headers: { 'X-Fky': 'fetch' } })
+    fetch('/backups', { method: 'POST', headers: { 'X-Mixia': 'fetch' } })
       .then(function (r) { return r.json(); })
       .then(function (j) { snapMsg.textContent = '备份好了：' + (j.bak || '?') + '（共 ' + (j.rows != null ? j.rows : '?') + ' 份）—— 备份就是一颗能直接开的加密 db, 拿同一口令开'; })
       .catch(function () { snapMsg.textContent = '备份没成: 服务没应答'; })

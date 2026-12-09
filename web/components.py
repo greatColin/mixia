@@ -34,7 +34,7 @@ DETAIL_CONFIG_DDL = [
 ]
 
 DEFAULT_CONFIG = {
-    # 2026-12-09 主人: 详情里初始化识别出来的明文信息块(facts)先撤掉, 要再加回来往 detail_config 里登记即可
+    # 2026-12-09 用户: 详情里初始化识别出来的明文信息块(facts)先撤掉, 要再加回来往 detail_config 里登记即可
     "movie": ["hero", "synopsis", "cast"],
     "series": ["hero", "synopsis", "cast", "episodes"],
     "collection": ["hero", "synopsis", "cast", "members"],

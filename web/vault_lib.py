@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """vault_lib.py — 加密原语 + 运行配置层(一份代码开多颗库)
 
-主索引本身是 SQLCipher 加密库(2026-12 主人令: db 与钥匙合成一件事, 不再靠外部明文索引):
+主索引本身是 SQLCipher 加密库(2026-12 定案: db 与钥匙合成一件事, 不再靠外部明文索引):
   · 开锁用的是**口令** -> PBKDF2-HMAC-SHA256(salt=mixia-sqlcipher-v1, 20 万轮, 32B) -> PRAGMA key = x'<hex>'
   · 这三个常数(KDF_SALT/KDF_ITERS/hash)写死在代码里: 改了以后旧库开不开, 得先跑迁移脚本 rekey
   · 库内另存一份**主密钥** 32B(vault_key 表, kid=fkycrypt-v1, base64): 密文库里的每一颗都是拿它派生的, 与口令无关
@@ -293,7 +293,7 @@ def configure_from_argv(argv=None, strip=True):
 
 
 def help_requested(argv=None):
-    """主人在看帮助(-h/--help): 这时候只报用法, 别去开索引、别去建中转目录"""
+    """用户在看帮助(-h/--help): 这时候只报用法, 别去开索引、别去建中转目录"""
     argv = sys.argv[1:] if argv is None else list(argv)
     return any(x in ("-h", "--help") for x in argv)
 

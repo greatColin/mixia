@@ -15,7 +15,7 @@ android {
         versionName = "1.0"
     }
 
-    // 两个 ABI 各打一个包: 鹤 6 26 款(MT9653, 64 位)装 arm64-v8a, 老的 32 位电视装 armeabi-v7a
+    // 两个 ABI 各打一个包: 64 位电视(如 MT9653)装 arm64-v8a, 老的 32 位电视装 armeabi-v7a
     splits {
         abi {
             isEnable = true

@@ -33,7 +33,7 @@ npm run build:app-android # 编前端资源，还不是 APK
 
 出 APK 二选一：
 
-1. HBuilderX：打开项目 → 发行 → 原生 App-云打包 → 安卓，勾上 `arm64-v8a`（鹤 6 26 款用这个）。
+1. HBuilderX：打开项目 → 发行 → 原生 App-云打包 → 安卓，勾上 `arm64-v8a`（64 位电视用这个）。
 2. 本地：`npm run build:app-plus` 后，用 Android Studio 打开生成的安卓工程打 APK。
 
 `src/manifest.json` 里 `appid` 现在是 `__UNI__XXXXXXX` 占位，打包前在 HBuilderX 里填你自己的 DCloud 应用 ID。
